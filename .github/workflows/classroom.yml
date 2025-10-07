@@ -21,7 +21,5 @@ jobs:
         setup-command: apt update && apt install -y make build-essential && make
     - name: Autograding Reporter
       uses: classroom-resources/autograding-grading-reporter@v1
-      env:
-        TEST_RESULTS: "${{steps.test.outputs.result}}"
       with:
         runners: test
