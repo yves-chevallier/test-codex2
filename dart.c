@@ -29,8 +29,6 @@
 */
 int main(int argc, char* argv[]) {
  
- 
- 
     double dart_in_x = 0;
     double dart_in_y = 0;
  
@@ -42,6 +40,7 @@ int main(int argc, char* argv[]) {
     int zone_d_pt = ZONE_D_PT;
  
     int point_result = 0;
+    
     // check if there are enough arguments
     if(argc <2)
     {
