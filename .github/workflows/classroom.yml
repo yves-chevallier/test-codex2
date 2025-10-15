@@ -17,12 +17,6 @@ jobs:
           sudo apt-get install -y make build-essential python3
           sudo apt-get install -y python3-pip
           pip3 install baygon
-      - name: Pre-fetch base and head refs for the PR
-        run: |
-          git fetch --no-tags origin \
-            ${{ github.event.pull_request.base.ref }} \
-            +refs/pull/${{ github.event.pull_request.number }}/head
-
       - name: Run Codex
         id: run_codex
         uses: openai/codex-action@v1
