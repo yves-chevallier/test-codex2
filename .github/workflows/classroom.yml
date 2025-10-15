@@ -1,25 +1,99 @@
-name: Autograding Tests
-'on':
-- push
-- repository_dispatch
-permissions:
-  checks: write
-  actions: read
-  contents: read
+name: Perform a code review when a pull request is created.
+on:
+  pull_request:
+    types: [opened]
+
 jobs:
-  run-autograding-tests:
+  codex:
     runs-on: ubuntu-latest
-    if: github.actor != 'github-classroom[bot]'
+    permissions:
+      contents: write
+    outputs:
+      final_message: ${{ steps.run_codex.outputs.final-message }}
     steps:
-    - name: Checkout code
-      uses: actions/checkout@v4
-    - name: Test
-      id: test
-      uses: classroom-resources/autograding-python-grader@v1
-      with:
-        timeout: 10
-        setup-command: apt update && apt install -y make build-essential && make
-    - name: Autograding Reporter
-      uses: classroom-resources/autograding-grading-reporter@v1
-      with:
-        runners: test
+      - uses: actions/checkout@v5
+        with:
+          # Explicitly check out the PR's merge commit.
+          ref: refs/pull/${{ github.event.pull_request.number }}/merge
+      - name: Setup env.
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y make build-essential python3
+          sudo apt-get install -y python3-pip
+          pip3 install baygon
+      - name: Pre-fetch base and head refs for the PR
+        run: |
+          git fetch --no-tags origin \
+            ${{ github.event.pull_request.base.ref }} \
+            +refs/pull/${{ github.event.pull_request.number }}/head
+
+      - name: Run Codex
+        id: run_codex
+        uses: openai/codex-action@v1
+        with:
+          openai-api-key: ${{ secrets.OPENAI_API_KEY }}
+          prompt: |
+            Premièrement:
+
+            Tu dois évaluer la qualité de ce travail d'étudiant. Les critères d'évaluation sont décrits
+            dans le fichier `criteria.yml` chaque critère est accompagné d'une description, d'un nombre de
+            points (obtenu par défaut à zéro, et maximum). Le nombre de points maximum peut être négatif
+            dans le cas d'un critère de pénalité. Le champ $prompt d'tindique comment tu dois
+            traiter rigoureusement le critère.
+
+            Objectifs:
+            - Pour chaque élément de criteria.yml, juge le critère en exécutant si nécessaire les commandes idoines.
+            - Basé sur le résultat calcul le nombre de points obtenus que tu remplaceras dans le champ approprié
+            - Ajoute un champ $rationale dans lequel tu expliques en 2-3 phrases maximum ton analyse.
+            - À la fin, fais la somme des points et informe-moi de la note de l'étudiant.
+            - La note est total des points obtenus divisé par total des points maximums * 5 + 1.
+              C'est un nombre flottant arrondi au dixième.
+            - Tu auras donc modifié qu'un fichier : criteria.yml
+
+            Deuxièmement:
+            Créalise moi un fichier feedback.md dans lequel basé sur les rationnels et les critères
+            présents dans criteria.yml, tu rédiges (selon le nom et l'e-mail de l'étudiant présent
+            dans la version du logiciel ou les commit Git.
+
+            Tu expliques de manière succincte 5-6 paragraphes maximum les points positifs et négatifs
+            du travail. Pour les parties qui méritent une réelle amélioration, tu suggères très
+            pédagogiquement des améliorations avec exemples de code.
+
+            Informe également que le détail est disponible sous GitHub dans le fichier criteria.yml.
+
+            Tu donneras en fin la note finale obtenue avec un message de félicitation ou d'encouragement.
+
+            Tu signeras, votre dévoué GitHub Codex
+
+      - name: Show results
+        run: |
+          cat criteria.yml
+          cat feedback.md
+      - name: Perform commit
+        run: |
+          git config --global user.name "github-codex"
+          git config --global user.email "Yves Chevallier"
+          git add criteria.yml feedback.md
+          git commit -m "chore: update evaluation results"
+          git push
+  post_feedback:
+    runs-on: ubuntu-latest
+    needs: codex
+    if: needs.codex.outputs.final_message != ''
+    permissions:
+      issues: write
+      pull-requests: write
+    steps:
+      - name: Report Codex feedback
+        uses: actions/github-script@v7
+        env:
+          CODEX_FINAL_MESSAGE: ${{ needs.codex.outputs.final_message }}
+        with:
+          github-token: ${{ github.token }}
+          script: |
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.payload.pull_request.number,
+              body: process.env.CODEX_FINAL_MESSAGE,
+            });
