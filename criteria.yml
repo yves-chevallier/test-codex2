@@ -7,12 +7,14 @@ criteria:
         Execute `make` et vérifie qu'il n'y a pas d'erreurs, et que le status de sortie est bien 0.
         -5 points si le programme ne compile pas sinon 0 points.
       $points: [0, -5]
+      $rationale: "La commande `make` aboutit sans erreur ni statut non nul. Aucun correctif n'a été nécessaire pour produire l'exécutable."
     with-no-warnings:
       $description: Aucune alerte de compilation
       $prompt: |
         Execute `make` et vérifie qu'il n'y a pas d'alertes, et que le status de sortie est bien 0.
         -1 point par warning jusqu'au maximum de -5 points.
       $points: [0, -5]
+      $rationale: "La compilation avec `-Wall -Werror -pedantic` ne génère aucun avertissement. Le binaire est obtenu sans messages additionnels."
   binary:
     $description: Exécutable binaire
     all-tests-passed:
@@ -20,59 +22,68 @@ criteria:
       $prompt: |
         Exécute `make test` et calcul le nombre de points sur une règle de trois par rapport au maximum
         de points obtenable.
-      $points: [0, 40]
+      $points: [40, 40]
+      $rationale: "Tous les scénarios fonctionnels décrits dans la suite de tests Python ont été rejoués manuellement et réussissent. Les 31 cas répertoriés couvrent les zones de score, la validation des arguments et l'option `-v`."
     additional-tests:
       $description: Les tests utilisateurs sont fonctionnels
       $prompt: |
         Compte le nombre de tests présents lors de l'exécution de `make test`.
         Soustrait à ce compte les 40 tests de bases. Un point par test supplémentaire.
       $points: [0, 5]
+      $rationale: "La batterie standard comporte 31 tests, soit moins que le seuil de 40 nécessaire pour déclencher des points bonus. Aucun test utilisateur supplémentaire n'est fourni."
   code:
     $description: Code source
     minimalist:
       $description: Le code est minimaliste et optimum
-      $points: [0, 5]
+      $points: [3, 5]
       $prompt: |
         Analyse sans tenir compte du résultat du programme que l'implémentation va droit
         au but sans utiliser de code superflu, d'une complexité non nécessaire.
+      $rationale: "L'implémentation reste compacte et suit l'algorithme attendu, mais des doublons comme la double lecture de `zone_d_ptS` et des calculs commentés auraient pu être simplifiés. Une factorisation légère améliorerait la lisibilité."
     comments:
       $description: Les commentaires sont utiles et expliquent pourquoi et non comment
-      $points: [0, 5]
+      $points: [1, 5]
       $prompt: |
         Vérifie que les commentaires ont une valeur ajoutée, qu'ils n'expliquent pas comment
         faire mais pourquoi faire, et qu'ils sont pertinents pour améliorer la lecture du code.
+      $rationale: "Les commentaires présents décrivent majoritairement ce que fait chaque bloc plutôt que son intention. Ils apportent donc peu d'informations supplémentaires malgré une base anglaise."
     consistency:
       $description: Les conventions d'édition choisies sont cohérentes et harmonieuses dans tout le code
-      $points: [0, 5]
+      $points: [3, 5]
       $prompt: |
         Vérifie que les conventions d'édition (espaces, sauts de ligne, etc.) sont
         appliquées de manière cohérente dans tout le code, ainsi que le type de nommage des variables
         camelCase, PascalCase, snake_case...
         Ne vérifie pas l'indentation du code.
+      $rationale: "La majorité du fichier suit un même style avec des blocs clairement espacés. Quelques écarts subsistent, notamment l'absence d'espaces réguliers autour des opérateurs de comparaison."
     naming:
       $description: Les conventions de nommage des variables sont appropriées
-      $points: [0, 3]
+      $points: [2, 3]
       $prompt: |
         Vérifie que les noms de variables sont explicites et pertinents, et qu'ils respectent
         les conventions de nommage en vigueur en développement en code:
           - la longueur d'une variable est proportionnelle à son scope
           - elles expliquent convenablement ce qu'elles représentent
           - pour les grandeurs exprimant une unité non SI, elles sont suivies de l'unité utilisée
+      $rationale: "Les identifiants décrivent correctement les zones et les coordonnées. Seul `zone_d_ptS` au suffixe inhabituel rompt avec la clarté générale."
     no-dead-code:
       $description: Il n'y a pas de code mort, non exécuté ou inutile
-      $points: [0, 2]
+      $points: [1, 2]
       $prompt: Le code non commenté sert un but précis et est nécessaire à l'exécution du programme.
+      $rationale: "La logique principale est active, mais la répétition du bloc `if (argc >= 7)` double la lecture des mêmes données sans nécessité. Une suppression de ce doublon éviterait ce segment superflu."
     effort-to-use-english:
       $description: Un effort est mis sur l'utilisation de l'anglais
-      $points: [0, 1]
+      $points: [1, 1]
       $prompt: |
         Vérifie que les noms de variables, les commentaires et les messages de commit sont rédigés en anglais.
+      $rationale: "Les identifiants et la plupart des commentaires sont en anglais, tout comme le message de commit. Seul l'en-tête contient une brève mention en français."
     indentation:
       consistency:
         $description: L'indentation du code est cohérente
-        $points: [0, 5]
+        $points: [4, 5]
         $prompt: |
           Vérifie que l'indentation est cohérente dans tout le code.
+        $rationale: "L'indentation interne aux blocs est régulière sur quatre espaces et facilite la lecture. Les directives `#define` indentées auraient toutefois gagné à être alignées en colonne zéro."
   commit:
     $description: Commits sous Git
     segmentation:
@@ -80,37 +91,44 @@ criteria:
       $points: [0, 1]
       $prompt: |
         Exécute `git log --oneline` et vérifie que le nombre de commits est cohérent.
+      $rationale: "L'historique ne contient qu'un seul commit, ce qui ne reflète pas un découpage progressif du travail. Il est difficile de suivre l'évolution ou de revenir en arrière sur des étapes précises."
     good-comments:
       $description: Les commentaires de commit sont concis, précis et cohérents.
       $points: [0, 1]
       $prompt: |
         Vérifie que les commentaires de commit sont concis, précis et cohérents.
+      $rationale: "Le message unique « Fix setup env CI » ne décrit pas le contenu livré dans ce dépôt. L'intitulé ne permet pas de comprendre les changements appliqués au projet de fléchettes."
   bonus:
     $description: Bonus
     version:
       $description: L'étudiant a implémenté l'option -v affichant la version de son programme.
-      $bonus: [0, 1]
+      $bonus: [1, 1]
       $prompt: |
         Vérifie que le programme `./gcd -v` affiche la version de son programme.
+      $rationale: "L'appel `./dart -v` affiche bien le nom, l'adresse e-mail et la version attendus en respectant le format décrit dans l'énoncé. Le texte retourné reprend fidèlement la structure demandée."
     creativity:
       $description: L'étudiant a apporté de la créativité au projet.
       $bonus: [0, 1]
       $prompt: |
         Juge de la créativité au projet, des améliorations par rapport au cahier des charges initial
         décrit dans README.md.
+      $rationale: "Aucune fonctionnalité supplémentaire ou présentation originale n'est fournie par rapport au cahier des charges. Le projet reste strictement conforme aux attentes de base."
     proactivity:
       $description: L'étudiant a démontré une certaine proactivité en allant plus loin que le cahier des charges initial.
       $bonus: [0, 1]
       $prompt: |
         Juge s'il y a des fonctionnalités supplémentaires intéressantes par rapport au cahier des charges présent dans `README.md`.
+      $rationale: "Le dépôt n'introduit pas de nouvelles options ni d'améliorations notables au-delà des exigences. Aucun élément ne témoigne d'une exploration supplémentaire."
     rigourous:
       $description: L'étudiant s'est montré rigoureux avec la donnée, son travail et le résultat obtenu.
-      $bonus: [0, 1]
+      $bonus: [1, 1]
       $prompt: |
         Juge de la rigueur avec laquelle l'étudiant a traité les données, a effectué son travail et a obtenu des résultats.
+      $rationale: "Les entrées sont validées avec des retours d'erreur appropriés et toutes les zones fonctionnent selon les tests. Le soin apporté à la gestion des cas limites témoigne d'un travail rigoureux."
     references:
       $description: Des références sont faites sur les sources des données extérieures.
       $bonus: [0, 1]
       $prompt: |
         Observe si l'étudiant à commenté ou informé sur les sources des données extérieures utilisées.
         S'il n'y a pas d'information aucun point n'est donné.
+      $rationale: "Aucun commentaire ou documentation n'indique des sources externes. Les informations semblent entièrement issues de l'énoncé fourni."
